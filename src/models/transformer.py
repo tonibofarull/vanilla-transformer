@@ -67,18 +67,18 @@ class Decoder(nn.Module):
     def __init__(self, d_model, d_ff, drop_p, h, postLN):
         super().__init__()
         self.block1 = Block(d_model, h, drop_p, postLN, is_mask=True)
-        self.block2 = Block(d_model, h, drop_p, postLN, is_mask=True)
+        self.block2 = Block(d_model, h, drop_p, postLN, is_mask=False)
         self.ff = FeedForward(d_model, d_ff, drop_p, postLN)
         self.postLN = postLN
         if not self.postLN:
             self.norm = nn.LayerNorm(d_model)
 
-    def forward(self, X, Y, pad):
-        Y = self.block1(Y, Y, Y, pad)
-        Y = self.block2(Y, X, X, pad)
+    def forward(self, X, Y, inp_pad, out_pad):
+        Y = self.block1(Y, Y, Y, out_pad)
+        Y = self.block2(Y, X, X, inp_pad)
         Y = self.ff(Y)
         if not self.postLN:
-            X = self.norm(X)
+            Y = self.norm(Y)
         return Y
 
 
@@ -120,7 +120,7 @@ class Transformer(nn.Module):
         out = self.pe(out)
         out = self.drop2(out)
         for dec in self.decs:
-            out = dec(inp, out, out_pad)
+            out = dec(inp, out, inp_pad, out_pad)
 
         # Output
         X = self.fc(out)

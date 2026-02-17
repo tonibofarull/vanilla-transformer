@@ -13,10 +13,11 @@ class Embedding(nn.Module):
 
     def __init__(self, voc_len, d_model):
         super().__init__()
+        self.d_model = d_model
         self.table = nn.Embedding(voc_len, d_model)
 
     def forward(self, X):
-        X = self.table(X)
+        X = self.table(X) * np.sqrt(self.d_model)
         return X
 
 
@@ -63,10 +64,11 @@ class MultiHeadAttention(nn.Module):
         """
         Scaled Dot-Product Attention
         """
-        QK = torch.matmul(Q, K.transpose(-1, -2)) / np.sqrt(K.shape[1])
+        QK = torch.matmul(Q, K.transpose(-1, -2)) / np.sqrt(K.shape[-1])
         M = torch.zeros(QK.shape).to(device)
         for i, x in enumerate(pad):
-            M[i, :, -x:] = 1
+            if x > 0:
+                M[i, :, -x:] = 1
             # M[i, -x:, :] = 1
         if self.is_mask:  # to predict word i, mask positions j such that j > i
             future_M = torch.ones((QK.shape[1], QK.shape[2])).to(device)
